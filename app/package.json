@@ -1,0 +1,12 @@
+{
+  "name": "privateassetdownloader",
+  "version": "1.1.5",
+  "private": true,
+  "main": "index.js",
+  "author": "MerrickBro",
+  "license": "SEE LICENSE IN LICENSE",
+  "description": "Merrick's Asset Downloader",
+  "dependencies": {
+    "file-type": "16.5.4"
+  }
+}

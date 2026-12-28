@@ -1,0 +1,37 @@
+# Merrick's Asset Downloader
+
+[Download the latest Windows x64 installer](https://github.com/MerrickBro/Roblox-Asset-Downloader/releases/latest/download/Roblox-Asset-Downloader-Setup-x64.exe)
+
+A Windows desktop tool for downloading Roblox assets you have permission to use. The installer includes the app and its runtime. No previous installation or separate patch is required.
+
+## Using the app
+
+- **Single** accepts an asset ID or a Roblox link. You can also enter a place ID.
+- **Bulk** finds every sequence of six or more digits in pasted text. It keeps IDs in order and skips duplicates. Check for unrelated long numbers before downloading.
+- **Open downloads** opens your Downloads folder. **Clear all** removes saved form entries for both modes.
+
+The app saves form entries locally using Electron’s Windows-backed encryption. Remembering a Roblox session cookie is optional. Treat that value like a password. Never put it in a screenshot, bug report or repository. GitHub update requests are separate from asset downloads.
+
+## Updates
+
+Open **About** to choose an update mode. **Auto** checks this repository for a newer stable release every three hours, verifies the Windows installer against GitHub’s SHA-256 digest and installs on exit. **Notify** asks before downloading. **Off** disables scheduled checks. You can still choose **Check now**. **Install now** reopens the app after the update.
+
+## Build on Windows x64
+
+Use Node.js 24, npm and Inno Setup 7. Run these commands from the repository root.
+
+```powershell
+npm ci --ignore-scripts
+npm --prefix app ci --ignore-scripts
+npm test
+npm run build
+ISCC.exe installer.iss
+```
+
+The build verifies the pinned Electron archive, packages the app and prepares the branded executable. The installer is written to `release\`. GitHub Actions tests and builds pull requests. Pushes to `main` also publish a release. The patch number increments with each first-parent commit since `VERSION` was changed. To start a new version series, set that file to a higher three-part version. Set `APP_VERSION` and pass the same value to ISCC via `/DVersion=...` to reproduce a release locally.
+
+## Credits and support
+
+Based on Roblox Asset Downloader by Clay (clay.rip), distributed under the [MIT license with the Commons Clause](LICENSE). Uses [3270](https://github.com/rbanffy/3270font) by Ricardo Banffy and contributors under its [font license](app/fonts/LICENSE.txt).
+
+[MerrickBro](https://merrickbro.org/) · [Ko-fi](https://ko-fi.com/merrickbro) · [Buy Me a Coffee](https://buymeacoffee.com/merrickbro) · [M-A-B on Roblox](https://www.roblox.com/communities/16951135/M-A-B)

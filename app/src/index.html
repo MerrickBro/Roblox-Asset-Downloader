@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Merrick's Asset Downloader</title>
+  <link rel="icon" href="./mark.png">
+  <link rel="stylesheet" href="../style.css">
+  <script src="ids.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div class="titlebar" aria-hidden="true">
+    <img src="./mark.png" alt="" width="20" height="20">
+    <span class="prompt">MERRICKBRO</span><span class="dim">//</span>Roblox
+  </div>
+  <div class="workspace">
+    <main>
+      <header>
+        <h1>Merrick's Asset Downloader</h1>
+        <span class="version" id="version"></span>
+      </header>
+      <div class="modes">
+        <div class="tabs" role="group" aria-label="Download mode">
+          <button id="single" type="button" aria-pressed="true">Single</button>
+          <button id="bulk" type="button" aria-pressed="false">Bulk</button>
+          <button id="aboutButton" type="button" aria-haspopup="dialog">About</button>
+        </div>
+        <div id="saveState" role="status" title="IDs and your last tab are saved automatically. Saving a cookie is optional for each tab.">Autosave on</div>
+      </div>
+      <p id="saveError" hidden role="alert"></p>
+      <form id="form" autocomplete="off" novalidate>
+        <div id="singleFields" class="fields">
+          <div>
+            <label for="assetId">Asset ID</label>
+            <div class="box"><input id="assetId" placeholder="Enter an ID or paste a Roblox link" required>
+              <button type="button" class="erase" aria-label="Clear asset ID" hidden>[X]</button></div>
+          </div>
+          <div>
+            <label for="placeId">Place ID <small>Optional</small></label>
+            <div class="box"><input id="placeId" placeholder="Enter a place ID or game link">
+              <button type="button" class="erase" aria-label="Clear place ID" hidden>[X]</button></div>
+          </div>
+        </div>
+        <div id="bulkFields" class="fields" hidden>
+          <div>
+            <label for="assetIds">Asset IDs <small id="count"></small></label>
+            <div class="box"><textarea id="assetIds" placeholder="Paste text, links or IDs" aria-describedby="bulkHint" required></textarea>
+              <button type="button" class="erase" aria-label="Clear asset IDs" hidden>[X]</button></div>
+          </div>
+          <div>
+            <label for="placeIds">Place IDs <small id="placeCount">Optional</small></label>
+            <div class="box"><textarea id="placeIds" placeholder="Paste text, links or IDs" aria-describedby="bulkHint"></textarea>
+              <button type="button" class="erase" aria-label="Clear place IDs" hidden>[X]</button></div>
+          </div>
+          <p id="bulkHint">Numbers with 6+ digits count as IDs. Duplicates are skipped.</p>
+        </div>
+        <div class="credentials">
+          <div class="row">
+            <label for="cookie">Roblox cookie <small>Optional</small></label>
+            <label class="remember" title="Save this tab’s cookie encrypted for your Windows account. Only use this on a trusted PC.">
+              <input type="checkbox" id="remember"><span>Remember cookie</span>
+            </label>
+          </div>
+          <div class="box">
+            <input type="password" id="cookie" placeholder="For private assets only" autocomplete="off" maxlength="16384">
+            <button type="button" class="erase" aria-label="Clear cookie" title="Clear cookie" hidden>[X]</button>
+          </div>
+          <p id="protection" hidden>Encrypted for your Windows account on this PC.</p>
+        </div>
+        <div class="actions">
+          <button id="download" class="primary" type="submit">Download asset</button>
+          <button type="button" id="openFolder">Open Downloads</button>
+          <button type="button" id="clearAll">Clear all</button>
+        </div>
+        <footer>
+          <div id="ready"><span>Ready</span><span class="shortcut">Enter to download</span></div>
+          <div id="result" role="status" hidden><span></span><progress hidden></progress></div>
+        </footer>
+      </form>
+    </main>
+  </div>
+  <dialog id="about" aria-labelledby="aboutHeader">
+    <div class="row">
+      <h2 id="aboutHeader">About</h2>
+      <button id="aboutClose" type="button" aria-label="Close About" autofocus>[ X ]</button>
+    </div>
+    <div class="row" id="productLine">Merrick's Asset Downloader <span class="prompt" id="build"></span></div>
+    <nav aria-label="Project links">
+      <button data-link="website">MerrickBro</button>
+      <button data-link="repo">GitHub</button>
+    </nav>
+    <section>
+      <h3>Updates</h3>
+      <div class="tabs" role="group" aria-label="Update preference">
+        <button data-mode="auto">Auto</button>
+        <button data-mode="notify">Notify</button>
+        <button data-mode="off">Off</button>
+      </div>
+      <p id="updateHint"></p>
+      <div class="row"><span id="updateState" role="status"></span><button id="checkUpdate" type="button">Check now</button></div>
+    </section>
+    <section>
+      <h3>Support MerrickBro</h3>
+      <nav aria-label="Support links">
+        <button data-link="kofi">Ko-fi</button>
+        <button data-link="coffee">Buy Me a Coffee</button>
+        <button data-link="group">M-A-B on Roblox</button>
+      </nav>
+    </section>
+    <p class="credit">Based on Roblox Asset Downloader by Clay (clay.rip).<br>MIT with Commons Clause · 3270 font by Ricardo Banffy and contributors</p>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirmHeading">
+    <form method="dialog">
+      <h2 id="confirmHeading">Clear both tabs?</h2>
+      <p>This removes all entries and remembered cookies from this app. Your downloaded files will stay in place.</p>
+      <div class="actions">
+        <button value="cancel" autofocus>Cancel</button>
+        <button id="remove" value="clear">Clear all</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
