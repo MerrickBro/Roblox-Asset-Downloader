@@ -112,3 +112,38 @@ test('Notify skips download, Off persists across restarts and still allows manua
   assert.equal(fetch.mock.callCount(),1);
   assert.equal(restored.install(false),false);
 });
+
+test('version click joins a check, stages one installer and keeps automatic updates off', async t => {
+  const dir = profile(t);
+  const updates = new Updates(dir,()=>{});
+  updates.setMode('off');
+  const fetch = t.mock.method(globalThis,'fetch',async url=>{
+    if (url.endsWith('/latest')) return Response.json(data);
+    assert.equal(url,item.browser_download_url);
+    return {ok:true,url,body:[bytes]};
+  });
+  const pending = updates.check();
+  await Promise.all([updates.check(true), updates.check(true), pending]);
+  await updates.check(true);
+  assert.equal(fetch.mock.callCount(),2);
+  assert.equal(updates.view().state,'ready');
+  assert.equal(updates.notesUrl(),'https://github.com/MerrickBro/Roblox-Asset-Downloader/releases/tag/'+tag);
+  assert.deepEqual(fs.readFileSync(updates.ready),bytes);
+  assert.equal(updates.install(false),false);
+  assert.equal(new Updates(dir,()=>{}).view().mode,'off');
+});
+
+test('version click fetches a previously announced release without rechecking', async t => {
+  const updates = new Updates(profile(t),()=>{});
+  const fetch = t.mock.method(globalThis,'fetch',async url=>url.endsWith('/latest')
+    ? Response.json(data) : {ok:true,url,body:[bytes]});
+  updates.setMode('off');
+  await updates.check();
+  updates.setMode('notify');
+  assert.equal(updates.view().state,'found');
+  await updates.check(true);
+  assert.equal(fetch.mock.callCount(),2);
+  assert.equal(updates.view().state,'ready');
+  assert.equal(updates.install(false),false);
+  assert.equal(updates.view().mode,'notify');
+});

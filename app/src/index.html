@@ -19,7 +19,7 @@
     <main>
       <header>
         <h1>Merrick's Asset Downloader</h1>
-        <span class="version" id="version"></span>
+        <button type="button" class="version" id="version" aria-haspopup="dialog" title="Check for updates and download a newer installer"></button>
       </header>
       <div class="modes">
         <div class="tabs" role="group" aria-label="Download mode">
@@ -86,10 +86,11 @@
       <h2 id="aboutHeader">About</h2>
       <button id="aboutClose" type="button" aria-label="Close About" autofocus>[ X ]</button>
     </div>
-    <div class="row" id="productLine">Merrick's Asset Downloader <span class="prompt" id="build"></span></div>
+    <div class="row" id="productLine">Merrick's Asset Downloader <button type="button" class="version" id="build" title="Check for updates and download a newer installer"></button></div>
     <nav aria-label="Project links">
       <button data-link="website">MerrickBro</button>
       <button data-link="repo">GitHub</button>
+      <button data-link="notes">What's new</button>
     </nav>
     <section>
       <h3>Updates</h3>

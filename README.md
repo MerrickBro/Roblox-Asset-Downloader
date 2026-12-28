@@ -14,6 +14,8 @@ The app saves form entries locally using Electron’s Windows-backed encryption.
 
 ## Updates
 
+Click the version in the header or **About** to check GitHub and download a newer installer. This also works with scheduled checks off and leaves your preference unchanged. **What's new** opens the release notes for the available update or the installed version.
+
 Open **About** to choose an update mode. **Auto** checks this repository for a newer stable release every three hours, verifies the Windows installer against GitHub’s SHA-256 digest and installs on exit. **Notify** asks before downloading. **Off** disables scheduled checks. You can still choose **Check now**. **Install now** reopens the app after the update.
 
 ## Build on Windows x64

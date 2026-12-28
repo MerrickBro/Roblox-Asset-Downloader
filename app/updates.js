@@ -98,6 +98,9 @@ class Updates {
   view() {
     return { version, mode:this.mode, state:this.state, tag:this.found?.tag };
   }
+  notesUrl() {
+    return 'https://github.com/' + repo + '/releases/tag/' + (this.found?.tag || 'v' + version);
+  }
   say(state) {
     this.state = state;
     this.publish(this.view());
@@ -120,11 +123,19 @@ class Updates {
     if (!this.busy) {
       if (mode === 'auto' && this.found && !this.ready) void this.download(false);
       else if (mode !== 'off' && !this.found) void this.check();
+      else if (this.ready) this.say('ready');
       else this.say(this.found && mode !== 'off' ? 'found' : 'idle');
     }
   }
-  async check() {
-    if (this.busy || this.ready) return;
+  async check(requestDownload = false) {
+    if (this.ready) return;
+    // Join an in-flight check without starting another request or scheduling a restart.
+    if (this.busy) {
+      if (requestDownload && this.state === 'checking') this.requestedDownload = true;
+      return;
+    }
+    if (requestDownload && this.found) return this.download(true);
+    this.requestedDownload = requestDownload;
     this.busy = true;
     this.say('checking');
     try {
@@ -138,7 +149,9 @@ class Updates {
       this.found = null;
       this.say('failed');
     } finally { this.busy = false; }
-    if (this.found && this.mode === 'auto') await this.download(false);
+    const manual = this.requestedDownload;
+    this.requestedDownload = false;
+    if (this.found && (manual || this.mode === 'auto')) await this.download(manual);
   }
   async download(manual) {
     if (this.busy || !this.found) return false;

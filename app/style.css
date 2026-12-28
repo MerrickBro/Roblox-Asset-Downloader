@@ -69,7 +69,10 @@ h1, h2 { font-weight: normal; font-size: clamp(19px,4.85vw,32px); line-height: 1
 h1::before, h2::before, #ready > span:first-child::before, #result > span::before {
   content: "> "; color: var(--ok);
 }
-.version { font-size: 16px; }
+button.version {
+  flex: none; height: 26px; padding: 0 3px; font-size: 16px; background: none;
+  border: none; text-decoration: underline; text-underline-offset: 4px;
+}
 
 /* --== MODE & AUTOSAVE ==-- */
 .tabs { gap: 9px; }

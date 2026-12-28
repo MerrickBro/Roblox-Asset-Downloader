@@ -188,6 +188,7 @@ get('openFolder').addEventListener('click', async () => {
 
 function setBusy(value) {
   busy = value;
+  get('version').disabled = value;
   for (const control of document.querySelectorAll('.tabs button, .box input, textarea, .erase, #clearAll')) {
     control.disabled = value;
   }
@@ -264,15 +265,21 @@ const about = get('about');
 const updateButton = get('checkUpdate');
 let releaseAction = 'check';
 function showUpdates({ version, mode, state, tag }) {
-  get('version').textContent = get('build').textContent = 'v' + version;
+  const hint = state === 'ready' || state === 'downloading'
+    ? 'View update status' : 'Check for updates and download a newer installer';
+  for (const button of [get('version'), get('build')]) {
+    button.textContent = 'v' + version;
+    button.title = hint;
+    button.setAttribute('aria-label', 'Version ' + version + '. ' + hint);
+  }
   for (const element of about.querySelectorAll('[data-mode]')) {
     element.setAttribute('aria-pressed', String(element.dataset.mode === mode));
     element.disabled = state === 'downloading' || state === 'checking';
   }
   get('updateHint').textContent = {
     auto: 'Check every three hours. Install verified updates when the app closes.',
-    notify: 'Check every three hours. Ask before downloading.',
-    off: 'Check only when you click Check now.'
+    notify: 'Check every three hours. Click the version to download an update.',
+    off: 'Automatic checks are off. Click the version to fetch an update.'
   }[mode];
   const waiting = state === 'ready' || state === 'found';
   get('aboutButton').textContent = waiting ? 'Update' : 'About';
@@ -287,11 +294,15 @@ function showUpdates({ version, mode, state, tag }) {
   updateButton.disabled = state === 'checking' || state === 'downloading' || (waiting && busy);
   updateButton.textContent = waiting ? (busy ? 'Download active' : 'Install now') : 'Check now';
 }
-get('aboutButton').addEventListener('click', () => {
+function openUpdates(action) {
   flush();
-  about.showModal();
-  api.update('view').then(showUpdates);
-});
+  if (!about.open) about.showModal();
+  about.scrollTop = 0;
+  api.update(action).then(showUpdates);
+}
+get('aboutButton').addEventListener('click', () => openUpdates('view'));
+for (const button of [get('version'), get('build')])
+  button.addEventListener('click', () => openUpdates('fetch'));
 get('aboutClose').addEventListener('click', () => about.close());
 for (const button of about.querySelectorAll('[data-link]'))
   button.addEventListener('click', () => api.link(button.dataset.link));

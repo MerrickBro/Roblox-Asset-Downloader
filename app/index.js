@@ -60,13 +60,15 @@ function start() {
     if (!web.isDestroyed()) web.send('update-status', state);
   });
   ipcMain.handle('about-link', async (event, key) => {
-    if (!localFrame(event) || !links.has(key)) return;
-    await shell.openExternal(links.get(key));
+    if (!localFrame(event)) return;
+    const url = key === 'notes' ? updates.notesUrl() : links.get(key);
+    if (url) await shell.openExternal(url);
   });
   ipcMain.handle('update-action', async (event, action, mode) => {
     if (!localFrame(event)) return;
     if (action === 'mode') updates.setMode(mode);
     if (action === 'check') await updates.check();
+    if (action === 'fetch') await updates.check(true);
     if (action === 'install' && !running && await updates.download(true)) {
       if (!running && updates.install(true)) app.quit();
     }
