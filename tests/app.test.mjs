@@ -27,7 +27,7 @@ function profile(t) {
 }
 
 test('all app scripts parse', () => {
-  for (const file of ['index','updates','forms','downloads','src/script','src/ids','src/preload'])
+  for (const file of ['index','updates','forms','downloads','library','src/script','src/ids','src/preload','src/library-ui'])
     execFileSync(process.execPath, ['--check','app/'+file+'.js']);
 });
 

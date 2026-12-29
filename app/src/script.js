@@ -15,7 +15,7 @@ const progress = result.querySelector('progress');
 const download = get('download');
 const confirmClear = get('confirm');
 let tab, secrets, issue, timer;
-let dirty = false, busy = false;
+let dirty = false, busy = false, libraryState;
 
 function status(message, error = '') {
   saveState.classList.toggle('error', !!error);
@@ -79,7 +79,7 @@ function updateAction() {
     label = !ids.length ? 'Download assets' : 'Download ' + ids.length + (ids.length === 1 ? ' asset' : ' assets');
   }
   download.textContent = label;
-  download.title = bulk ? 'Ctrl + Enter' : 'Enter';
+  download.title = bulk ? (libraryState?.keys.download || 'Ctrl+Enter') : 'Enter';
   get('ready').querySelector('.shortcut').textContent = download.title + ' to download';
 }
 
@@ -183,12 +183,13 @@ function message(type, text) {
 }
 
 get('openFolder').addEventListener('click', async () => {
-  if (!await api.openFolder().catch(() => false)) message('error', 'Could not open your Downloads folder.');
+  if (!await api.openFolder().catch(() => false)) message('error', 'Could not open the download folder.');
 });
 
 function setBusy(value) {
   busy = value;
   get('version').disabled = value;
+  get('retry').disabled = get('forgetRetry').disabled = value;
   for (const control of document.querySelectorAll('.tabs button, .box input, textarea, .erase, #clearAll')) {
     control.disabled = value;
   }
@@ -201,19 +202,20 @@ function setBusy(value) {
     download.title = 'Stop';
     progress.removeAttribute('value');
     message('active', 'Starting download…');
-  } else updateAction();
+  } else {updateAction(); api.update('view').then(showUpdates);}
 }
 
 function finish(outcome) {
+  if (outcome.unsaved) return message('error','Downloaded files were kept, but history could not be saved.');
   if (outcome.error) return message('error', outcome.error);
   const { saved, total, failed, problem, lastName, cancelled, stopped, list } = outcome;
   if (cancelled) return message('info', 'Stopped. Saved ' + saved + ' of ' + total + ' files.');
   if (!failed) {
-    return message('success', total === 1 ? 'Saved ' + lastName + ' to Downloads.' : 'Saved ' + saved + ' files to Downloads.');
+    return message('success', total === 1 ? 'Saved ' + lastName + '.' : 'Saved ' + saved + ' files.');
   }
-  if (tab === 'single') return message('error', problem);
+  if (total === 1) return message('error', problem);
   const summary = saved + ' saved, ' + failed + ' failed' + (stopped ? ', ' + (total - failed - saved) + ' skipped' : '') + '. ';
-  const detail = list ? ' See ' + list + ' in Downloads.' : ' Could not save the list of failed IDs.';
+  const detail = list ? ' See ' + list + ' in the download folder.' : ' Could not save the list of failed IDs.';
   message('error', summary + problem + detail);
 }
 
@@ -244,18 +246,16 @@ form.addEventListener('submit', async event => {
       return message('error', parsed.error);
     }
   }
-  setBusy(true);
-  try { finish(await api.start({ tab, ...values(tab) })); }
-  catch { message('error', 'Could not start the download. Please try again.'); }
-  finally { setBusy(false); }
+  await startDownload({tab,...values(tab)});
 });
 
-form.addEventListener('keydown', event => {
-  if (event.key === 'Enter' && event.ctrlKey && !busy && !event.isComposing && !about.open) {
-    event.preventDefault();
-    form.requestSubmit();
-  }
-});
+async function startDownload(request) {
+  if (busy) return;
+  setBusy(true);
+  try { finish(await api.start(request)); }
+  catch { message('error', 'Could not start the download. Check the entries and try again.'); }
+  finally { setBusy(false); await loadLibrary(); }
+}
 window.addEventListener('beforeunload', flush);
 window.addEventListener('blur', flush);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });

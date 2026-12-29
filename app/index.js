@@ -1,9 +1,10 @@
 'use strict';
 
-const { app, BrowserWindow, ipcMain, Menu, safeStorage, shell } = require('electron');
+const { app, dialog, BrowserWindow, ipcMain, Menu, safeStorage, shell } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
+const { Library } = require('./library');
 const { Forms } = require('./forms');
 const { runDownload } = require('./downloads');
 const { Updates } = require('./updates');
@@ -40,12 +41,12 @@ function localFrame(event) {
 function start() {
   Menu.setApplicationMenu(null);
   const forms = new Forms(path.join(app.getPath('userData'), 'forms-v1.bin'), safeStorage);
-  const folder = app.getPath('downloads');
+  const library = new Library(profile, process.env.APPDATA || app.getPath('appData'), app.getPath('downloads'));
 
   mainWindow = new BrowserWindow({
     title: displayName,
     icon: fs.existsSync(shellIcon) ? shellIcon : path.join(__dirname, 'asset.ico'),
-    width: 660, height: 600, minWidth: 450, minHeight: 515, useContentSize: true,
+    width: 720, height: 660, minWidth: 450, minHeight: 515, useContentSize: true,
     show: false,
     backgroundColor: '#000000',
     titleBarStyle: 'hidden',
@@ -91,9 +92,34 @@ function start() {
       event.returnValue = localFrame(event) ? handler(data) : null;
     });
   }
+  ipcMain.handle('library', async (event, action, value) => {
+    if (!localFrame(event)) return;
+    try {
+      if (action==='preview') return await library.preview(value);
+      if (action==='show') {
+        const item=await library.item(value);
+        if (!item) return {error:'File moved, removed or changed.'};
+        shell.showItemInFolder(item.file);
+        return {ok:true};
+      }
+      if (action==='view') return library.view();
+      if (action==='appearance-read') return library.view().appearance;
+      if (running) return {error:'Wait for the current download to finish.'};
+      if (action==='folder') {
+        const picked=await dialog.showOpenDialog(mainWindow,{
+          title:'Choose a download folder',defaultPath:library.folder,properties:['openDirectory','createDirectory']
+        });
+        if (!picked.canceled && picked.filePaths[0]) library.setFolder(picked.filePaths[0]);
+      } else if (action==='drop-folder') {
+        library.setFolder(value);
+      } else library.change(action,value);
+      return library.view();
+    } catch {return {error:'Could not read the file or save changes. Check folder permissions.'};}
+  });
   ipcMain.handle('folder-open', async event => {
     if (!localFrame(event)) return false;
-    return (await shell.openPath(folder)) === '';
+    if (!fs.statSync(library.folder,{throwIfNoEntry:false})?.isDirectory()) return false;
+    return (await shell.openPath(library.folder)) === '';
   });
   ipcMain.on('download-stop', event => {
     if (localFrame(event)) running?.abort();
@@ -102,9 +128,9 @@ function start() {
     if (!localFrame(event) || running) return { error: 'Another download is in progress.' };
     running = new AbortController();
     try {
-      return await runDownload(request, forms, folder, running.signal, progress => {
+      return await runDownload(request, forms, library.folder, running.signal, progress => {
         if (!web.isDestroyed()) web.send('download-progress', progress);
-      });
+      }, library);
     } catch {
       return { error: 'Could not start the download. Check the entries and try again.' };
     } finally {

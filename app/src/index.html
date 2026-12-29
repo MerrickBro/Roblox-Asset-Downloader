@@ -2,13 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self' blob:; media-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Merrick's Asset Downloader</title>
   <link rel="icon" href="./mark.png">
   <link rel="stylesheet" href="../style.css">
   <script src="ids.js" defer></script>
   <script src="script.js" defer></script>
+  <script src="library-ui.js" defer></script>
 </head>
 <body>
   <div class="titlebar" aria-hidden="true">
@@ -25,9 +26,16 @@
         <div class="tabs" role="group" aria-label="Download mode">
           <button id="single" type="button" aria-pressed="true">Single</button>
           <button id="bulk" type="button" aria-pressed="false">Bulk</button>
+          <button id="historyButton" type="button" aria-haspopup="dialog">History</button>
+          <button id="settingsButton" type="button" aria-haspopup="dialog">Settings</button>
           <button id="aboutButton" type="button" aria-haspopup="dialog">About</button>
         </div>
         <div id="saveState" role="status" title="IDs and your last tab are saved automatically. Saving a cookie is optional for each tab.">Autosave on</div>
+      </div>
+      <div id="retryRow" class="row" hidden>
+        <span id="retryDetail"></span>
+        <button type="button" id="retry" class="primary">Retry failed</button>
+        <button type="button" id="forgetRetry" aria-label="Dismiss retry">[ X ]</button>
       </div>
       <p id="saveError" hidden role="alert"></p>
       <form id="form" autocomplete="off" novalidate>
@@ -71,7 +79,7 @@
         </div>
         <div class="actions">
           <button id="download" class="primary" type="submit">Download asset</button>
-          <button type="button" id="openFolder">Open Downloads</button>
+          <button type="button" id="openFolder">Open folder</button>
           <button type="button" id="clearAll">Clear all</button>
         </div>
         <footer>
@@ -81,6 +89,38 @@
       </form>
     </main>
   </div>
+  <dialog id="settings" class="tools" aria-labelledby="settingsHeading">
+    <div class="row"><h2 id="settingsHeading">Settings</h2><button class="close" aria-label="Close Settings" autofocus>[ X ]</button></div>
+    <h3>Download folder</h3>
+    <div id="folderPath"></div>
+    <div class="toolbar"><button id="chooseFolder">Browse</button><button id="resetFolder">Use Downloads</button></div>
+    <label class="remember"><input type="checkbox" id="sortFiles">Sort into file type folders</label>
+    <p>Drop a folder to use it as the destination. Drop text, TXT or CSV files to add bulk IDs.</p>
+    <h3>Shared appearance</h3>
+    <div class="toolbar">
+      <label>Theme <select id="theme"><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label>
+      <label>Accent <select id="accent"><option value="mint">Mint</option><option value="blue">Blue</option><option value="amber">Amber</option></select></label>
+    </div>
+    <p>Applies to Asset Downloader and RoExtract.</p>
+    <h3>Keyboard shortcuts</h3>
+    <div id="bindings"></div>
+    <div class="toolbar"><button id="resetKeys">Reset shortcuts</button></div>
+    <p class="feedback" role="status"></p>
+  </dialog>
+  <dialog id="history" class="tools" aria-labelledby="historyHeading">
+    <div class="row"><h2 id="historyHeading">Download history</h2><button class="close" aria-label="Close History" autofocus>[ X ]</button></div>
+    <div class="toolbar"><input type="search" id="filter" placeholder="Search IDs or filenames" aria-label="Search download history"><button id="forgetHistory">Clear history</button></div>
+    <div id="historyGrid">
+      <div id="items" aria-label="Saved files"></div>
+      <div id="detail">
+        <div id="preview"></div>
+        <div id="fileDetails"></div>
+        <button id="reveal" hidden>Show in folder</button>
+      </div>
+    </div>
+    <p class="feedback" role="status"></p>
+    <p>Last 500 saved files on this PC. Clearing history keeps downloaded files and dismisses pending retries.</p>
+  </dialog>
   <dialog id="about" aria-labelledby="aboutHeader">
     <div class="row">
       <h2 id="aboutHeader">About</h2>

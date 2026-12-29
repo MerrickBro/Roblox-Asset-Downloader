@@ -2,6 +2,7 @@
 
 const path = require('node:path');
 const fs = require('node:fs/promises');
+const { category } = require('./library');
 const FileType = require('file-type');
 const { parse } = require('./src/ids');
 
@@ -74,7 +75,7 @@ async function retrieve(id, place, cookie, signal) {
   return { error: 'Roblox returned an unexpected download link.' };
 }
 
-async function runDownload(request, forms, folder, signal, report) {
+async function runDownload(request, forms, folder, signal, report, library) {
   const { tab, asset, place } = request;
   if (!['single', 'bulk'].includes(tab)) throw Error('Invalid mode');
   const bulk = tab === 'bulk';
@@ -86,7 +87,12 @@ async function runDownload(request, forms, folder, signal, report) {
     return { error: 'Check the Roblox cookie. Enter just the value, without spaces or other cookies.' };
   }
 
+  try {
+    const info=await fs.stat(folder);
+    if (!info.isDirectory()) throw Error();
+  } catch {return {error:'Download folder unavailable. Choose a folder in Settings.'};}
   const failed = [];
+  const sort = library?.sort;
   const total = assets.ids.length;
   let saved = 0, lastName = '', problem = '', list = '', stopped = false;
   for (const id of assets.ids) {
@@ -108,7 +114,10 @@ async function runDownload(request, forms, folder, signal, report) {
     if (result.data) {
       try {
         const ext = await extensionOf(result.data);
-        lastName = await saveNew(folder, id, ext, result.data, signal);
+        const target = sort ? path.join(folder,category(ext)) : folder;
+        if (sort) await fs.mkdir(target,{recursive:true});
+        lastName = await saveNew(target, id, ext, result.data, signal);
+        library?.record(id,path.join(target,lastName),result.data.length);
         saved++;
         continue;
       } catch {
@@ -128,7 +137,10 @@ async function runDownload(request, forms, folder, signal, report) {
     try { list = await saveNew(folder, 'FailedAssets_' + Date.now(), 'txt', failed.join('\r\n')); }
     catch { list = ''; }
   }
-  return { saved, total, lastName, failed: failed.length, problem, list, stopped, cancelled: signal.aborted };
+  const remaining=failed.concat(assets.ids.slice(saved+failed.length));
+  let unsaved=false;
+  try {library?.complete(tab,remaining);} catch {unsaved=true;}
+  return { saved, total, lastName, unsaved, failed: failed.length, problem, list, stopped, cancelled: signal.aborted };
 }
 
 module.exports = { runDownload };

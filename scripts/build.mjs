@@ -38,7 +38,7 @@ for (const dir of ['build/runtime', 'build/app', 'payload']) {
 execFileSync('tar.exe', ['-xf', archive, '-C', 'build/runtime']);
 const runtime = 'build/runtime/';
 const source = 'build/app/';
-for (const file of ['index.js','updates.js','forms.js','downloads.js','style.css',
+for (const file of ['index.js','library.js','updates.js','forms.js','downloads.js','style.css',
                     'asset.ico','fonts','node_modules','src']) {
   fs.cpSync('app/'+file, source+file, {recursive:true});
 }

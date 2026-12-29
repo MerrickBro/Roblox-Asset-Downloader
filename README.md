@@ -12,6 +12,24 @@ A Windows desktop tool for downloading Roblox assets you have permission to use.
 
 The app saves form entries locally using Electron’s Windows-backed encryption. Remembering a Roblox session cookie is optional. Treat that value like a password. Never put it in a screenshot, bug report or repository. GitHub update requests are separate from asset downloads.
 
+## Organize downloads
+
+- Open **Settings** to choose a folder or drop a folder on the window. Optional sorting creates **Audio**, **Images**, **Models**, **Video** and **Other** subfolders as needed. A numbered suffix preserves existing files.
+- Drop text or TXT / CSV lists up to 2 MB on the window to append IDs to Bulk. Drop on a Place ID input to add place IDs. Nothing downloads until you submit the form.
+- **Retry failed** retries the previous batch's failed and unprocessed IDs with the current place and session settings from its original tab. Successful IDs are skipped. The pending list survives a restart and is replaced by the next completed batch.
+- **History** searches the latest 500 saved files and previews supported images and audio up to 32 MB. **Show in folder** reveals the file in Explorer. Clearing history removes the list and pending retries, leaving downloaded files alone.
+- File names, paths, sizes, download times, IDs and retry information are saved locally in `library.json` in the app profile. Session cookies stay out of this file.
+- **Settings** shares Dark, Light or System mode and a Mint, Blue or Amber accent with RoExtract via `%APPDATA%\MerrickBro\appearance.json`. Shortcuts are set separately. Assigning an occupied key swaps the two shortcuts.
+
+| Default shortcut | Action |
+| --- | --- |
+| Ctrl + Enter | Download |
+| Ctrl + H | History |
+| Ctrl + , | Settings |
+| Ctrl + O | Open download folder |
+| Ctrl + R | Retry unsaved IDs |
+| Ctrl + B / Ctrl + S | Bulk / Single |
+
 ## Updates
 
 Click the version in the header or **About** to check GitHub and download a newer installer. This also works with scheduled checks off and leaves your preference unchanged. **What's new** opens the release notes for the available update or the installed version.

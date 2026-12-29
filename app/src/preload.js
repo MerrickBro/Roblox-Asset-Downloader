@@ -1,7 +1,9 @@
 'use strict';
 
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 contextBridge.exposeInMainWorld('downloader', {
+  library: (action,value) => action==='drop-folder' ? undefined : ipcRenderer.invoke('library',action,value),
+  dropFolder: file => ipcRenderer.invoke('library','drop-folder',webUtils.getPathForFile(file)),
   link: key => ipcRenderer.invoke('about-link', key),
   update: (action, mode) => ipcRenderer.invoke('update-action', action, mode),
   onUpdate: fn => { ipcRenderer.on('update-status', (_event, state) => fn(state)); },
