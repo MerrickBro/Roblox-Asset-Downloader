@@ -271,10 +271,10 @@ dialog.tools { width:min(620px,95%); max-height:93vh; padding:17px 20px; }
 #bindings { display:grid; grid-template-columns:1fr 1fr; gap:6px 18px; }
 #bindings label {display:flex; align-items:center; gap:4px; justify-content:space-between; font-size:15px; }
 #bindings select { width:115px; text-transform:none; }
-#history {width:min(770px,95%);}
+#history {width:min(1160px,96%);}
 #history .toolbar input { flex:1; }
-#historyGrid { display:grid; grid-template-columns:minmax(160px,42%) 1fr; gap:10px; }
-#items,#detail { height:clamp(255px,53vh,430px); overflow:auto; border:1px solid var(--line); background:var(--field); }
+#historyGrid { display:grid; grid-template-columns:minmax(165px,33%) minmax(0,1fr); gap:10px; }
+#items,#detail { height:clamp(270px,calc(86vh - 135px),800px); overflow:auto; border:1px solid var(--line); background:var(--field); }
 #items {padding:4px;}
 #items button {width:100%; height:auto; padding:9px; text-align:left; text-transform:none; border:1px solid transparent; }
 #items button span {display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
@@ -284,16 +284,24 @@ dialog.tools { width:min(620px,95%); max-height:93vh; padding:17px 20px; }
 #preview { flex:1; min-height:90px; display:grid; place-items:center; color:var(--muted); text-align:center; background:var(--panel); overflow:hidden; }
 #preview img { width:100%; height:100%; object-fit:contain; min-height:0; }
 #preview audio {width:100%; min-width:0; }
-#reveal {flex:none;}
+#fileDetails { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; direction:rtl; text-align:left; }
+#fileMeta {display:block; color:var(--muted); font-size:14px; margin-top:3px;}
+#previewActions { display:flex; flex-wrap:wrap; gap:6px; }
+#previewActions button { flex:auto; padding:0 5px; font-size:15px; }
+#modelOpen { color:var(--ok); border-color:var(--ok); }
+#history .toolbar input { min-width:0; }
+#detail { min-width:0; }
+#preview { grid-template: minmax(0,1fr) / minmax(0,1fr); }
 body.dropping::after { content:"Drop IDs, TXT, CSV or a folder"; pointer-events:none; position:fixed; inset:36px 12px 12px; display:grid; place-items:center; color:var(--ok); border:2px dashed var(--ok); background:var(--panel); font-size:20px; }
 @media (max-width:640px) {
   .modes .tabs {flex-basis:100%;margin:0;}
   #saveState {font-size:13px;}
   .tools .toolbar label {font-size:15px;}
   #bindings {grid-template-columns:1fr;}
-  #historyGrid {grid-template-columns:1fr;}
-  #items {height:130px;}
-  #detail {height:245px;}
+  #historyGrid {grid-template-columns:minmax(0,1fr);}
+  #history {padding:10px;}
+  #items {height:clamp(80px,18vh,145px);}
+  #detail {height:max(230px,calc(68vh - 130px));padding:7px;gap:6px;}
   #saveState {margin-left:auto;}
 }
 @media (max-width:510px) {

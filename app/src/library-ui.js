@@ -83,7 +83,35 @@ get('retry').onclick=()=>{
 };
 get('forgetRetry').onclick=()=>loadLibrary('forget-retry');
 
+let viewingModel=false;
+function placeModel(){
+  if (!viewingModel || !historyPanel.open) return;
+  const rect=get('preview').getBoundingClientRect(), panel=historyPanel.getBoundingClientRect();
+  const coords=[Math.max(rect.left,panel.left),Math.max(rect.top,panel.top),
+                Math.min(rect.right,panel.right),Math.min(rect.bottom,panel.bottom)];
+  api.viewer('place',previewRequest,coords[2]>coords[0] && coords[3]>coords[1] ?
+    coords.map(n=>n*window.devicePixelRatio) : [0,0,0,0]);
+}
+const observer=new ResizeObserver(placeModel);
+for (const el of [historyPanel,get('preview')]) observer.observe(el);
+window.addEventListener('resize',placeModel);
+historyPanel.addEventListener('scroll',placeModel,true);
+get('modelOpen').onclick=()=>api.viewer('open',previewRequest);
+api.onViewer(status=>{
+  if (status.request!==previewRequest || !historyPanel.open) return;
+  if (status.canOpen) {
+    get('modelOpen').hidden=false;
+    if(status.info) get('fileMeta').textContent=status.info+'  //  '+get('fileMeta').textContent;
+    placeModel();
+  }
+  if (status.ready) get('preview').replaceChildren();
+  if (status.error) get('preview').textContent=status.error;
+});
+
 function stopPreview(){
+  viewingModel=false;
+  api.viewer('stop');
+  get('modelOpen').hidden=true;
   previewRequest++;
   const audio=get('preview').querySelector('audio');
   if(audio){audio.pause();audio.removeAttribute('src');audio.load();}
@@ -101,10 +129,18 @@ async function chooseItem(item){
   for (const el of get('items').children) el.setAttribute('aria-pressed',String(el.dataset.key===selectedKey));
   const preview=get('preview');
   preview.textContent='Loading preview…';
-  get('fileDetails').textContent=item.file+'\n'+fileSize(item.size)+'  //  '+new Date(item.at).toLocaleString();
+  get('fileDetails').textContent=item.file;
+  get('fileDetails').title=item.file;
+  get('fileMeta').textContent=fileSize(item.size)+'  //  '+new Date(item.at).toLocaleDateString();
+  get('fileMeta').title=new Date(item.at).toLocaleString();
   get('reveal').hidden=false;
-  const result=await api.library('preview',item.key).catch(()=>null);
+  const result=await api.library('preview',{key:item.key,request}).catch(()=>null);
   if(request!==previewRequest || !historyPanel.open) return;
+  if (result?.model) {
+    viewingModel=true;
+    placeModel();
+    return;
+  }
   if(!result?.bytes) {
     preview.textContent=result?.error||'Preview unavailable.';
     return;
@@ -139,8 +175,10 @@ function renderHistory(){
   else {
     stopPreview();
     list.textContent=query ? 'No matching files.' : 'No downloads yet.';
-    get('preview').textContent='Saved image and audio previews appear here.';
+    get('preview').textContent='Select a download to preview it.';
     get('fileDetails').textContent='';
+    get('fileDetails').title='';
+    get('fileMeta').textContent='';
     get('reveal').hidden=true;
   }
 }

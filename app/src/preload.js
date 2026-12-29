@@ -3,6 +3,8 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 contextBridge.exposeInMainWorld('downloader', {
   library: (action,value) => action==='drop-folder' ? undefined : ipcRenderer.invoke('library',action,value),
+  viewer: (action,request,rect) => ipcRenderer.send('viewer',action,request,rect),
+  onViewer: fn => ipcRenderer.on('viewer-status',(_event,status)=>fn(status)),
   dropFolder: file => ipcRenderer.invoke('library','drop-folder',webUtils.getPathForFile(file)),
   link: key => ipcRenderer.invoke('about-link', key),
   update: (action, mode) => ipcRenderer.invoke('update-action', action, mode),

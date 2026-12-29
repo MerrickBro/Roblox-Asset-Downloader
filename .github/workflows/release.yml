@@ -44,6 +44,12 @@ jobs:
           node-version: 24
       - run: npm ci --ignore-scripts
       - run: npm --prefix app ci --ignore-scripts
+      - run: rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: viewer
+      - run: cargo test --release --locked --manifest-path viewer/Cargo.toml
+      - run: cargo build --release --locked --manifest-path viewer/Cargo.toml
       - run: npm test
       - run: npm run build
       - name: Build Windows installer

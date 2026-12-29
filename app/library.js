@@ -5,11 +5,31 @@ const {randomUUID} = require('node:crypto');
 const FileType = require('file-type');
 
 const types = {
-  Images: ['png','jpg','jpeg','gif','bmp','webp','avif','tif','tiff','ktx','dds'],
+  Images: ['png','jpg','jpeg','gif','bmp','webp','avif','tif','tiff','ktx','ktx2','dds'],
   Audio: ['ogg','oga','opus','mp3','wav','flac','aac','m4a'],
-  Models: ['rbxm','rbxmx','rbxl','rbxlx','obj','fbx','glb','gltf','mesh'],
+  Models: ['rbxm','rbxmx','rbxl','rbxlx','obj','fbx','glb','gltf','mesh','stl','blend','ply','dae','3mf','vrm','vox','3ds','usdz'],
   Video: ['mp4','webm','mov','avi']
 };
+function signature(data) {
+  const header=data.subarray(0,12).toString('hex');
+  if (header==='ab4b5458203131bb0d0a1a0a') return 'ktx';
+  if (header==='ab4b5458203230bb0d0a1a0a') return 'ktx2';
+  if (header.startsWith('676c544602000000')) return 'glb';
+  const text=data.subarray(0,512).toString().trimStart();
+  if (text.startsWith('<roblox!')) return 'rbxm';
+  if (/^(?:<\?xml[^>]*>\s*)?<roblox(?:\s|>)/.test(text)) return 'rbxmx';
+}
+
+async function modelType(item) {
+  const ext=path.extname(item.file).slice(1).toLowerCase();
+  if (['ktx','ktx2'].includes(ext) || (types.Models.includes(ext) && ext!=='mesh')) return ext;
+  const file=await fs.promises.open(item.file,'r');
+  try {
+    const {buffer,bytesRead}=await file.read(Buffer.alloc(512),0,512,0);
+    return signature(buffer.subarray(0,bytesRead));
+  } finally {await file.close();}
+}
+
 function category(ext) {
   return Object.keys(types).find(key => types[key].includes(ext.toLowerCase())) || 'Other';
 }
@@ -96,6 +116,9 @@ class Library {
   async preview(key) {
     const item=await this.item(key);
     if (!item) return {error:'File moved, removed or changed.'};
+    if (item.size>128*1024*1024) return {error:'Model and texture previews are limited to 128 MB. Use Show in folder.'};
+    const model=await modelType(item);
+    if (model) return {model};
     if (item.size>32*1024*1024) return {error:'Preview limited to 32 MB. Use Show in folder.'};
     const bytes=await fs.promises.readFile(item.file);
     const kind=await FileType.fromBuffer(bytes).catch(()=>null);
@@ -105,4 +128,4 @@ class Library {
     return {mime:kind.mime,bytes};
   }
 }
-module.exports={Library,category,appearance};
+module.exports={Library,category,appearance,signature};

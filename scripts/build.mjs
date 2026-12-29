@@ -38,7 +38,7 @@ for (const dir of ['build/runtime', 'build/app', 'payload']) {
 execFileSync('tar.exe', ['-xf', archive, '-C', 'build/runtime']);
 const runtime = 'build/runtime/';
 const source = 'build/app/';
-for (const file of ['index.js','library.js','updates.js','forms.js','downloads.js','style.css',
+for (const file of ['index.js','window-state.js','viewer.js','library.js','updates.js','forms.js','downloads.js','style.css',
                     'asset.ico','fonts','node_modules','src']) {
   fs.cpSync('app/'+file, source+file, {recursive:true});
 }
@@ -47,6 +47,9 @@ const pkg = JSON.parse(fs.readFileSync('app/package.json','utf8'));
 pkg.version = version;
 fs.writeFileSync(source+'package.json', JSON.stringify(pkg,null,2)+'\n');
 fs.mkdirSync('payload/resources');
+fs.copyFileSync('viewer/target/release/merrick-preview.exe','payload/resources/merrick-preview.exe');
+fs.copyFileSync('viewer/RoExtract-LICENSE.txt','payload/LICENSE.RoExtract.txt');
+fs.copyFileSync('viewer/texture2ddecoder-LICENSE.txt','payload/LICENSE.texture2ddecoder.txt');
 const output='payload/resources/app.asar';
 await createPackage(source, output);
 for (const entry of listPackage(output)) {

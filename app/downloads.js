@@ -2,7 +2,7 @@
 
 const path = require('node:path');
 const fs = require('node:fs/promises');
-const { category } = require('./library');
+const { category, signature } = require('./library');
 const FileType = require('file-type');
 const { parse } = require('./src/ids');
 
@@ -39,9 +39,8 @@ async function saveNew(folder, stem, ext, bytes, signal) {
 }
 
 async function extensionOf(data) {
-  const magic = data.subarray(0, 8).toString();
-  if (magic === '<roblox!') return 'rbxm';
-  if (magic.startsWith('<roblox')) return 'rbxmx';
+  const known = signature(data);
+  if (known) return known;
   const type = await FileType.fromBuffer(data).catch(() => null);
   return type && /^[a-z0-9]{1,12}$/i.test(type.ext) ? type.ext : 'bin';
 }

@@ -1,9 +1,11 @@
 'use strict';
 
-const { app, dialog, BrowserWindow, ipcMain, Menu, safeStorage, shell } = require('electron');
+const { app, dialog, BrowserWindow, ipcMain, Menu, safeStorage, screen, shell } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
+const { placement } = require('./window-state');
+const { Viewer } = require('./viewer');
 const { Library } = require('./library');
 const { Forms } = require('./forms');
 const { runDownload } = require('./downloads');
@@ -43,10 +45,11 @@ function start() {
   const forms = new Forms(path.join(app.getPath('userData'), 'forms-v1.bin'), safeStorage);
   const library = new Library(profile, process.env.APPDATA || app.getPath('appData'), app.getPath('downloads'));
 
+  const windowState = placement(profile,screen);
   mainWindow = new BrowserWindow({
     title: displayName,
     icon: fs.existsSync(shellIcon) ? shellIcon : path.join(__dirname, 'asset.ico'),
-    width: 720, height: 660, minWidth: 450, minHeight: 515, useContentSize: true,
+    ...windowState.options, minWidth: 450, minHeight: 515,
     show: false,
     backgroundColor: '#000000',
     titleBarStyle: 'hidden',
@@ -57,6 +60,16 @@ function start() {
     }
   });
   const web = mainWindow.webContents;
+  const viewer = new Viewer(mainWindow,profile);
+  web.on('did-start-loading',()=>viewer.stop());
+  web.on('render-process-gone',()=>viewer.stop());
+  mainWindow.on('close',()=>viewer.stop());
+  ipcMain.on('viewer', (event,action,request,rect)=>{
+    if (!localFrame(event)) return;
+    if (action==='stop') viewer.stop();
+    if (action==='place') viewer.place(request,rect);
+    if (action==='open') viewer.open(request);
+  });
   const updates = new Updates(profile, state => {
     if (!web.isDestroyed()) web.send('update-status', state);
   });
@@ -95,7 +108,19 @@ function start() {
   ipcMain.handle('library', async (event, action, value) => {
     if (!localFrame(event)) return;
     try {
-      if (action==='preview') return await library.preview(value);
+      if (action==='preview') {
+        const {key,request}=value;
+        if (!Number.isSafeInteger(request)) return;
+        viewer.stop();
+        const generation=viewer.generation;
+        const result=await library.preview(key);
+        if (result.model && generation===viewer.generation) {
+          const item=await library.item(key);
+          if (!item) return {error:'File moved, removed or changed.'};
+          if (generation===viewer.generation) viewer.start(request,item.file,result.model);
+        }
+        return result;
+      }
       if (action==='show') {
         const item=await library.item(value);
         if (!item) return {error:'File moved, removed or changed.'};
@@ -138,7 +163,7 @@ function start() {
     }
   });
   mainWindow.on('close', () => running?.abort());
-  mainWindow.once('ready-to-show', () => mainWindow.show());
+  windowState.attach(mainWindow);
   mainWindow.loadFile(page);
 }
 

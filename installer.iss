@@ -1,7 +1,7 @@
 #define Product "Merrick's Asset Downloader"
 #define Program "Merrick's Asset Downloader.exe"
 #ifndef Version
-#define Version "1.1.7"
+#define Version "1.1.8"
 #endif
 #define LegacyID "1dfc16b4-99cf-5309-9ba0-4568565528d5"
 #define ReleaseID "MerrickBro.AssetDownloader"

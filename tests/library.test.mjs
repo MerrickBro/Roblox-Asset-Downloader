@@ -58,7 +58,7 @@ test('failed and skipped IDs retry without successful IDs or secrets',async t=>{
   assert.deepEqual(seen,['123456','234567','234567','345678']);
   assert.equal(second.retry,null);
   assert.equal(second.items.length,3);
-  assert.ok((await second.preview(second.items[0].key)).error);
+  assert.deepEqual(await second.preview(second.items[0].key),{model:'rbxm'});
   second.change('clear-history');
   assert.equal(second.items.length,0);
   assert.ok(fs.existsSync(path.join(dir,'Models','123456.rbxm')));
@@ -76,4 +76,49 @@ test('history previews known images only and handles missing or modified files',
   assert.ok((await library.preview(key)).error);
   fs.unlinkSync(file);
   assert.ok((await library.preview(key)).error);
+});
+
+test('History recognizes older binary downloads without renaming or editing them',async t=>{
+  const {library,dir}=workspace(t);
+  const cases={
+    ktx:Buffer.from('ab4b5458203131bb0d0a1a0a','hex'),
+    ktx2:Buffer.from('ab4b5458203230bb0d0a1a0a','hex'),
+    rbxm:Buffer.from('<roblox!'),
+    rbxmx:Buffer.from('\ufeff<?xml version="1.0"?>\n<roblox version="4">'),
+    glb:Buffer.from('676c544602000000','hex')
+  };
+  for (const [model,bytes] of Object.entries(cases)) {
+    const file=path.join(dir,model+'.bin');
+    fs.writeFileSync(file,bytes);
+    library.record('100000',file,bytes.length);
+    assert.deepEqual(await library.preview(library.items[0].key),{model});
+    assert.deepEqual(fs.readFileSync(file),bytes);
+  }
+  const bad=path.join(dir,'bad.bin');
+  fs.writeFileSync(bad,'not a file type');
+  library.record('123456',bad,fs.statSync(bad).size);
+  assert.ok((await library.preview(library.items[0].key)).error);
+});
+
+test('KTX downloads use their own extension and sort into Images',async t=>{
+  const {library,dir}=workspace(t);
+  library.change('sort',true);
+  const bytes=Buffer.from('ab4b5458203230bb0d0a1a0a','hex');
+  t.mock.method(globalThis,'fetch',async ()=>new Response(bytes));
+  const result=await runDownload({tab:'bulk',asset:'123456',place:'',cookie:'test'}, {},
+    dir,new AbortController().signal,()=>{},library);
+  assert.equal(result.saved,1);
+  assert.deepEqual(fs.readFileSync(path.join(dir,'Images','123456.ktx2')),bytes);
+});
+
+test('fit preserves negative coordinates and recovers from malformed or missing display state',()=>{
+  const {fit}=require('../app/window-state');
+  const primary={x:0,y:0,width:1536,height:840};
+  const left={x:-1920,y:-100,width:1920,height:1080};
+  const last={x:-1620,y:-35,width:900,height:620};
+  assert.deepEqual(fit(last,[primary,left]),last);
+  assert.deepEqual(fit(last,[primary]),{...last,x:0,y:0});
+  assert.deepEqual(fit({...primary,x:500,width:4000,height:2000},[primary]),primary);
+  assert.equal(fit({...last,x:'1'},[primary]),undefined);
+  assert.equal(fit(null,[primary]),undefined);
 });
